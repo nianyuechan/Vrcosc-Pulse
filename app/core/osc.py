@@ -35,7 +35,7 @@ class OSCClient:
 
     def send_message(self, text: str, visible: bool = True) -> bool:
         if not self._client:
-            self._logger.warning("OSC client unavailable; message not sent: %s", text)
+            self._logger.warning("OSC client unavailable; message not sent")
             return False
         try:
             self._client.send_message("/chatbox/input", [text, visible])
@@ -48,8 +48,8 @@ class OSCClient:
         """Probe whether VRChat OSC is enabled.
 
         Behavior:
-        - Sends a minimal `/chatbox/input` message (invisible) to VRChat.
         - Opens a temporary UDP socket bound to `127.0.0.1:9001`.
+        - Sends a minimal `/chatbox/input` message (invisible) to VRChat.
         - Waits up to `timeout` seconds for any packet containing `/chatbox/typing`.
         - Returns True if received; otherwise False.
 
@@ -62,28 +62,15 @@ class OSCClient:
         """
         # 先串行化“绑定 + 监听”窗口，避免两次并发探测抢 9001 造成误判
         acquired = _PROBE_LOCK.acquire(timeout=max(0.5, float(timeout) + 2.0))
+        if not acquired:
+            self._logger.warning("OSC probe skipped: UDP 9001 probe still running")
+            return True
         try:
             return self._probe_enabled_locked(timeout)
         finally:
-            if acquired:
-                _PROBE_LOCK.release()
-            else:
-                self._logger.warning(
-                    "OSC probe skipped: another probe is still holding UDP 9001"
-                )
+            _PROBE_LOCK.release()
 
     def _probe_enabled_locked(self, timeout: float) -> bool:
-        # Send a minimal message to trigger typing echo (best-effort)
-        try:
-            if self._client is None:
-                self._logger.warning("OSC probe send skipped: client unavailable")
-            else:
-                # Send with visible=False to avoid popping chatbox in-game
-                self._client.send_message("/chatbox/input", ["", False])
-        except Exception as e:
-            # Continue to listen anyway; maybe other messages will trigger typing
-            self._logger.exception("OSC probe send failed: %s", e)
-
         # Listen on UDP 9001 for typing echo (ensure socket always closes)
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
             try:
@@ -100,8 +87,19 @@ class OSCClient:
                 self._logger.warning("OSC probe settimeout failed (indeterminate): %s", e)
                 return True
 
-            end = time.time() + max(0.0, timeout)
-            while time.time() < end:
+            # Send a minimal message to trigger typing echo (best-effort)
+            try:
+                if self._client is None:
+                    self._logger.warning("OSC probe send skipped: client unavailable")
+                else:
+                    # Send with visible=False to avoid popping chatbox in-game
+                    self._client.send_message("/chatbox/input", ["", False])
+            except Exception as e:
+                # Continue to listen anyway; maybe other messages will trigger typing
+                self._logger.exception("OSC probe send failed: %s", e)
+
+            end = time.monotonic() + max(0.0, timeout)
+            while time.monotonic() < end:
                 try:
                     data, _addr = sock.recvfrom(4096)
                     if b"/chatbox/typing" in data:

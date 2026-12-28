@@ -13,10 +13,7 @@ import os
 import glob
 import time
 import logging
-import warnings
 
-# pynvml 包已弃用（官方建议改用 nvidia-ml-py），屏蔽其 FutureWarning，避免每次启动刷屏
-warnings.filterwarnings("ignore", message="The pynvml package is deprecated.*", category=FutureWarning)
 
 try:
     from vrchatmsg.core import system as core_system  # type: ignore
@@ -293,20 +290,20 @@ def get_smtc_info() -> Optional[str]:
             except Exception:
                 pass
         try:
-            from winsdk.windows.media.control import (
+            from winrt.windows.media.control import (
                 GlobalSystemMediaTransportControlsSessionManager as SMTCManager,  # type: ignore
             )
         except Exception:
             return None
         try:
-            manager = SMTCManager.RequestAsync().get()
-            session = manager.GetCurrentSession()
+            manager = SMTCManager.request_async().get()
+            session = manager.get_current_session()
             if not session:
                 return None
-            props = session.TryGetMediaPropertiesAsync().get()
-            title = props.Title or ""
-            artist = ", ".join(list(props.Artist)) if hasattr(props, "Artist") else ""
-            _set_source("smtc", "winsdk")
+            props = session.try_get_media_properties_async().get()
+            title = props.title or ""
+            artist = props.artist or ""
+            _set_source("smtc", "winrt")
             if title and artist:
                 return f"♪ {artist} - {title}"
             if title:

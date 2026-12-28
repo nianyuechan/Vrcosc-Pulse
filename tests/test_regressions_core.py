@@ -20,6 +20,26 @@ from app.mixins.osc import OscMixin
 from app.mixins.sending import SendingMixin
 
 
+class MediaSessionTests(unittest.TestCase):
+    def test_winrt_artist_is_a_string(self):
+        from app.core import system
+        from unittest.mock import MagicMock
+
+        control = types.ModuleType("winrt.windows.media.control")
+        manager = MagicMock()
+        control.GlobalSystemMediaTransportControlsSessionManager = manager
+        session = manager.request_async.return_value.get.return_value.get_current_session.return_value
+        session.try_get_media_properties_async.return_value.get.return_value = (
+            types.SimpleNamespace(title="Track", artist="Artist")
+        )
+        with patch.dict(sys.modules, {control.__name__: control}), patch.object(
+            system, "HAS_VRCHATMSG", False
+        ), patch.object(system, "_cached_call", lambda key, ttl, fn: fn()), patch.object(
+            system, "_set_source"
+        ):
+            self.assertEqual(system.get_smtc_info(), "♪ Artist - Track")
+
+
 class _FakeSignal:
     """替代 Qt Signal，同步记录 emit 参数。"""
 
@@ -318,8 +338,8 @@ class OscProbeSerializationTests(unittest.TestCase):
             raise socket.timeout()
 
     def _client(self):
-        # 必须在打补丁之前构造，否则 SimpleUDPClient 会拿到假 socket
-        return OSCClient()
+        with patch.object(osc_core, "SimpleUDPClient"):
+            return OSCClient()
 
     def test_probe_holds_serialization_lock_while_listening(self):
         record = {}
@@ -338,6 +358,33 @@ class OscProbeSerializationTests(unittest.TestCase):
             result,
             "端口被占用时无法判定状态，不应返回 False（会给用户假警告）",
         )
+
+    def test_lock_timeout_skips_probe(self):
+        client = self._client()
+        with patch.object(osc_core, "_PROBE_LOCK") as lock, patch.object(
+            client, "_probe_enabled_locked"
+        ) as probe:
+            lock.acquire.return_value = False
+            self.assertTrue(client.probe_enabled())
+            probe.assert_not_called()
+            lock.release.assert_not_called()
+
+    def test_bind_precedes_send(self):
+        record = {}
+        fake = self._FakeSocket(record)
+        client = self._client()
+        with patch.object(osc_core.socket, "socket", return_value=fake), patch.object(
+            client, "_client"
+        ) as sender:
+            sender.send_message.side_effect = lambda *_: record.update(bound=record.get("locked"))
+            client.probe_enabled(timeout=0.01)
+        self.assertTrue(record.get("bound"))
+
+    def test_failed_send_keeps_message_private(self):
+        client = self._client()
+        with patch.object(client, "_client", None), self.assertLogs("OSCClient") as logs:
+            self.assertFalse(client.send_message("private message"))
+        self.assertNotIn("private message", str(logs.output))
 
     def test_lock_is_released_after_probe(self):
         fake = self._FakeSocket({})

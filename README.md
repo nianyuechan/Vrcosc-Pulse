@@ -49,7 +49,7 @@ VRCOSC Pulse 是一个 Windows 桌面小工具：它按设定的间隔把「你�
 
 ## 环境要求
 
-- **Windows 10 / 11**（大量依赖 `ctypes` / `win32gui` / `winsdk` / DWM 等系统 API）
+- **Windows 10 / 11**（大量依赖 `ctypes` / `win32gui` / `winrt` / DWM 等系统 API）
 - **Python 3.10+**（源码使用了 PEP 604 的 `X | None` 注解，3.9 无法运行）
 
 ### 安装依赖
@@ -61,13 +61,13 @@ pip install -r requirements.txt
 必需依赖：
 
 ```bash
-pip install PySide6 python-osc
+pip install PySide6-Essentials python-osc
 ```
 
 可选依赖（缺失时对应功能优雅降级为「未启用」或 `N/A`，不会崩溃）：
 
 ```bash
-pip install psutil pynvml pywin32 winsdk bleak
+pip install -r requirements-optional.txt
 ```
 
 ---
@@ -111,7 +111,8 @@ set QT_QPA_PLATFORM=offscreen && python main.py
 打包为单个可执行文件：
 
 ```bash
-pyinstaller VRCOSC_Pulse.spec
+python -m pip install -r requirements-build.txt
+python -m PyInstaller VRCOSC_Pulse.spec
 ```
 
 ---

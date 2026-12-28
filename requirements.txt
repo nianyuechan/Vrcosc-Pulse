@@ -6,18 +6,5 @@
 # 那是 CPython 3.12+ 才能解析的语法，会让 3.10/3.11 直接 SyntaxError。
 
 # 必需依赖
-PySide6>=6.5
+PySide6-Essentials>=6.5
 python-osc>=1.8
-
-# 可选：系统指标 / 硬件集成（缺失时功能优雅降级）
-psutil>=5.9
-pynvml>=11.5; platform_system == "Windows" or platform_system == "Linux"
-pywin32>=306; platform_system == "Windows"
-winsdk>=1.0; platform_system == "Windows"
-bleak>=0.21
-
-# 开发 / 测试（stdlib unittest 即可跑 tests/；pytest 可选）
-# pytest>=8.0
-
-# 可选：打包
-# pyinstaller>=6.0

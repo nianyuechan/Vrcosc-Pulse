@@ -1,0 +1,11 @@
+-r requirements.txt
+
+# 可选：系统指标 / 硬件集成（缺失时功能优雅降级）
+psutil>=5.9
+nvidia-ml-py>=11.5; platform_system == "Windows" or platform_system == "Linux"
+pywin32>=306; platform_system == "Windows"
+winrt-Windows.Foundation>=3.2; platform_system == "Windows"
+winrt-Windows.Media>=3.2; platform_system == "Windows"
+winrt-Windows.Media.Control>=3.2; platform_system == "Windows"
+winrt-Windows.Storage.Streams>=3.2; platform_system == "Windows"
+bleak>=0.21

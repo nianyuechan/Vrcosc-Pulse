@@ -157,3 +157,5 @@ QTimer ──► compose_message()
 ## 许可
 
 本项目采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE)。除许可证第 2 条列明的排除方外，使用者可按协议使用、修改、分发及商用。再分发时须保留版权声明、授权声明和第 2 条限制。详见 [上游 1.0 原文](https://github.com/the-shop/mitnc/blob/v1.1/versions/MITNC-1.0/LICENSE)。
+
+本项目很多地方做的并不是特别的优秀，希望各位大佬可以多提提issues指出我们的问题（骂轻一点）Orz
